@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CertiTrack Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        /* Hide scrollbar for clean horizontal scrolling */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-200 min-h-screen">
+
+    <div id="app" class="max-w-6xl mx-auto p-4 md:p-8">
+        
+        <!-- Header Section -->
+        <header class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 pb-6 border-b border-slate-200 dark:border-slate-800">
+            <div>
+                <h1 class="text-3xl font-light text-slate-900 dark:text-white tracking-tight">CertiTrack</h1>
+                <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Financial Year Validity Manager</p>
+            </div>
+            <div class="flex items-center space-x-3 w-full sm:w-auto mt-4 sm:mt-0">
+                <button onclick="openSettingsModal()" class="p-2.5 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm border border-slate-200 dark:border-slate-700" title="Settings">
+                    ⚙️
+                </button>
+                <button onclick="toggleTheme()" class="p-2.5 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm border border-slate-200 dark:border-slate-700" title="Toggle Theme">
+                    🌓
+                </button>
+                <button onclick="openAddModal()" class="flex-1 sm:flex-none justify-center bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-all shadow-sm hover:shadow flex items-center space-x-2">
+                    <span>➕ New Record</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Stats -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-8">
+            <div class="bg-white dark:bg-slate-800 p-4 md:p-5 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm transition-colors">
+                <p class="text-slate-500 dark:text-slate-400 text-[10px] md:text-xs font-semibold uppercase tracking-wider mb-1">Total</p>
+                <p id="statTotal" class="text-2xl md:text-3xl font-light text-slate-800 dark:text-white">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-4 md:p-5 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm border-l-4 border-l-emerald-400 dark:border-l-emerald-500 transition-colors">
+                <p class="text-slate-500 dark:text-slate-400 text-[10px] md:text-xs font-semibold uppercase tracking-wider mb-1">Active</p>
+                <p id="statActive" class="text-2xl md:text-3xl font-light text-slate-800 dark:text-white">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-4 md:p-5 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm border-l-4 border-l-amber-400 dark:border-l-amber-500 transition-colors">
+                <p class="text-slate-500 dark:text-slate-400 text-[10px] md:text-xs font-semibold uppercase tracking-wider mb-1">Expiring</p>
+                <p id="statExpiring" class="text-2xl md:text-3xl font-light text-slate-800 dark:text-white">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-4 md:p-5 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm border-l-4 border-l-rose-400 dark:border-l-rose-500 transition-colors">
+                <p class="text-slate-500 dark:text-slate-400 text-[10px] md:text-xs font-semibold uppercase tracking-wider mb-1">Expired</p>
+                <p id="statExpired" class="text-2xl md:text-3xl font-light text-slate-800 dark:text-white">0</p>
+            </div>
+        </div>
+
+        <!-- Controls (Filter & Search) -->
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6 space-y-4 md:space-y-0">
+            <div id="filterContainer" class="flex w-full md:w-auto overflow-x-auto space-x-1 bg-slate-100 dark:bg-slate-800/50 p-1 rounded-lg no-scrollbar transition-colors">
+                <button onclick="setFilter('All')" class="filter-btn active whitespace-nowrap px-4 py-1.5 rounded-md text-sm font-medium transition-all bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm" data-filter="All">All</button>
+                <button onclick="setFilter('Active')" class="filter-btn whitespace-nowrap px-4 py-1.5 rounded-md text-sm font-medium transition-all text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" data-filter="Active">Active</button>
+                <button onclick="setFilter('Expiring Soon')" class="filter-btn whitespace-nowrap px-4 py-1.5 rounded-md text-sm font-medium transition-all text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" data-filter="Expiring Soon">Expiring Soon</button>
+                <button onclick="setFilter('Expired')" class="filter-btn whitespace-nowrap px-4 py-1.5 rounded-md text-sm font-medium transition-all text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" data-filter="Expired">Expired</button>
+            </div>
+            <div class="relative w-full md:w-auto">
+                <input type="text" id="searchInput" placeholder="Search name or cert..." class="w-full md:w-72 pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 dark:focus:border-blue-500 transition-colors placeholder:text-slate-400" />
+                <span class="absolute left-3 top-2.5 text-slate-400">🔍</span>
+            </div>
+        </div>
+
+        <!-- Data Display Area -->
+        
+        <!-- Desktop Table View (Hidden on mobile) -->
+        <div class="hidden md:block bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden transition-colors">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                        <tr>
+                            <th class="px-6 py-4 font-semibold">Name</th>
+                            <th class="px-6 py-4 font-semibold">Certificate Name</th>
+                            <th class="px-6 py-4 font-semibold">Applied Date</th>
+                            <th class="px-6 py-4 font-semibold">Expire Date</th>
+                            <th class="px-6 py-4 font-semibold">Status</th>
+                            <th class="px-6 py-4 font-semibold text-center">Reminders</th>
+                            <th class="px-6 py-4 font-semibold text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                        <!-- Desktop rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile Card View (Hidden on desktop) -->
+        <div id="mobileCards" class="block md:hidden space-y-4">
+            <!-- Mobile cards will be injected here -->
+        </div>
+
+    </div>
+
+    <!-- OVERLAYS & MODALS -->
+
+    <!-- Add Record Modal -->
+    <div id="addModal" class="hidden fixed inset-0 bg-black/40 dark:bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md max-h-[95vh] flex flex-col transition-colors relative overflow-hidden">
+            <div class="px-6 py-4 border-b dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 shrink-0">
+                <h3 class="text-xl font-light text-slate-800 dark:text-white">New Certificate</h3>
+                <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl">&times;</button>
+            </div>
+            
+            <div class="px-6 pt-4 shrink-0">
+                <button type="button" onclick="toggleSmartPaste()" class="flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider px-3 py-2 rounded-lg transition-colors border bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700">
+                    <span>✨ Smart Auto-Fill</span>
+                </button>
+                <div id="smartPasteContainer" class="hidden mt-3">
+                    <textarea id="smartPasteInput" class="w-full border border-purple-200 dark:border-purple-800/50 bg-purple-50/30 dark:bg-purple-900/10 rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-purple-500 resize-none placeholder:text-purple-300 dark:text-purple-100" rows="3" placeholder="Paste customer details (e.g. 'Rahul 9876543210 Income Cert 01/04/2024')"></textarea>
+                    <p class="text-[10px] text-purple-500 dark:text-purple-400 mt-1">Form below will update automatically.</p>
+                </div>
+            </div>
+
+            <form id="addForm" onsubmit="handleAddSubmit(event)" class="p-6 pt-4 space-y-5 overflow-y-auto">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Customer Name</label>
+                    <input id="addName" required type="text" class="w-full border-b-2 border-slate-200 dark:border-slate-700 py-2 focus:outline-none focus:border-blue-500 bg-transparent dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-600" placeholder="e.g. Rajesh Kumar" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Contact No</label>
+                    <input id="addContact" required type="tel" class="w-full border-b-2 border-slate-200 dark:border-slate-700 py-2 focus:outline-none focus:border-blue-500 bg-transparent dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-600" placeholder="9876543210" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Certificate Name</label>
+                    <input id="addCertName" required type="text" list="cert-names" class="w-full border-b-2 border-slate-200 dark:border-slate-700 py-2 focus:outline-none focus:border-blue-500 bg-transparent dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-600" placeholder="e.g. Income Certificate" />
+                    <datalist id="cert-names">
+                        <option value="Income Certificate">
+                        <option value="OBC Certificate">
+                        <option value="EWS Certificate">
+                        <option value="Domicile Certificate">
+                    </datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Applied Date</label>
+                    <input id="addAppliedDate" required type="date" class="w-full border-b-2 border-slate-200 dark:border-slate-700 py-2 focus:outline-none focus:border-blue-500 bg-transparent text-slate-700 dark:text-slate-200 [color-scheme:light] dark:[color-scheme:dark]" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Expire Date</label>
+                    <input id="addExpiryDate" required type="date" class="w-full border-b-2 border-slate-200 dark:border-slate-700 py-2 focus:outline-none focus:border-blue-500 bg-transparent text-slate-700 dark:text-slate-200 [color-scheme:light] dark:[color-scheme:dark]" />
+                </div>
+                <div class="pt-4 flex justify-end space-x-3">
+                    <button type="button" onclick="closeAddModal()" class="px-5 py-2.5 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm">Save Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit/Send Modal -->
+    <div id="renewalModal" class="hidden fixed inset-0 bg-black/40 dark:bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[95vh] flex flex-col transition-colors">
+            <div class="px-6 py-4 border-b dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 shrink-0 rounded-t-xl">
+                <h3 class="text-xl font-light text-slate-800 dark:text-white">Send Renewal Notice</h3>
+                <button onclick="closeRenewalModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-6 space-y-5 overflow-y-auto">
+                <div class="flex flex-col space-y-2 text-sm bg-slate-50 dark:bg-slate-900/50 p-3 rounded-lg border border-slate-100 dark:border-slate-700">
+                    <div class="flex"><span class="w-24 text-slate-500">Contact No:</span> <span id="rmPhone" class="font-semibold text-slate-800 dark:text-slate-200"></span></div>
+                    <div class="flex"><span class="w-24 text-slate-500">Action:</span> <span id="rmAction" class="font-semibold text-slate-800 dark:text-slate-200"></span></div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">WhatsApp Message</label>
+                        <textarea id="rmWhatsappText" class="w-full h-48 border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 rounded-lg p-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#25D366] resize-none"></textarea>
+                        <button onclick="sendFromModal('WhatsApp')" class="mt-3 w-full py-2 text-sm font-medium bg-[#25D366] text-white rounded-lg hover:bg-[#20b858] transition-colors shadow-sm">Send WhatsApp</button>
+                    </div>
+                    <div>
+                        <label class="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">SMS Message</label>
+                        <textarea id="rmSmsText" class="w-full h-48 border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 rounded-lg p-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"></textarea>
+                        <button onclick="sendFromModal('SMS')" class="mt-3 w-full py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm">Send SMS</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/40 dark:bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-sm flex flex-col transition-colors">
+            <div class="px-6 py-4 border-b dark:border-slate-700 flex justify-between items-center bg-white dark:bg-slate-800 rounded-t-xl">
+                <h3 class="text-lg font-medium text-slate-800 dark:text-white">Settings</h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-6">
+                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">WhatsApp Preference (Mobile)</label>
+                <select id="waPrefSelect" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 mb-4">
+                    <option value="default">Default WhatsApp App / Web</option>
+                    <option value="w4b">Force WhatsApp Business (Android)</option>
+                    <option value="wa_android">Force Personal WhatsApp (Android)</option>
+                </select>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Forces your phone to bypass the browser prompt and directly open the selected app.</p>
+                <button onclick="saveSettings()" class="w-full py-2.5 text-sm font-medium bg-slate-800 dark:bg-slate-700 text-white rounded-lg hover:bg-slate-900 dark:hover:bg-slate-600 transition-colors">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 text-white px-6 py-3 rounded-lg shadow-lg flex items-center space-x-3 transition-opacity z-50"></div>
+
+    <script>
+        // State
+        let certificates = [];
+        let filter = 'All';
+        let searchTerm = '';
+        let isDarkMode = false;
+        let activeRenewalCertId = null;
+        
+        // Permanent Google Sheets Link
+        const googleSheetUrl = 'https://script.google.com/macros/s/AKfycbwVjWtZTPSSA4qfTIqu6Zsp7HrmX7vaEG5CxwAw3Ge4714Y8T3b3plRDgCpLTlMbJa0/exec';
+
+        // Load Settings
+        let waPreference = localStorage.getItem('waPref') || 'default';
+        document.getElementById('waPrefSelect').value = waPreference;
+
+        // Load Theme
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            isDarkMode = true;
+            document.documentElement.classList.add('dark');
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            if (isDarkMode) {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.className = `fixed bottom-4 right-4 text-white px-6 py-3 rounded-lg shadow-lg flex items-center space-x-2 transition-opacity z-50 ${type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.toString().replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        function getDaysUntil(dateString) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const targetDate = new Date(dateString);
+            return Math.ceil((targetDate - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function getStatus(expiryDate) {
+            const days = getDaysUntil(expiryDate);
+            if (days < 0) return 'Expired';
+            if (days <= 30) return 'Expiring Soon';
+            return 'Active';
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('en-IN');
+        }
+
+        function getReminderMessage(cert) {
+            if (!cert) return '';
+            const certName = cert.certName || 'Document';
+            const certNameLower = certName.toLowerCase();
+            const formattedDate = formatDate(cert.expiryDate);
+            const isFYCert = certNameLower.includes('income') || certNameLower.includes('obc') || certNameLower.includes('ews');
+            
+            let dateLine = `📅 समाप्ति तिथि: *${formattedDate}*`;
+            if (isFYCert) {
+                dateLine += `\n📅 नवीनीकरण तिथि: *1 अप्रैल*`;
+            }
+            
+            return `नमस्ते *${cert.customerName || 'Customer'}* जी,\n\nआपको सूचित किया जाता है कि आपका *${certName}* इस तारीख को समाप्त होने वाला है:\n\n👇 *विवरण:*\n${dateLine}\n\n⚠️ किसी भी परेशानी से बचने के लिए कृपया समय रहते अपने प्रमाण पत्र का नवीनीकरण (Renewal) करवा लें।\n\n📌 *सहायता के लिए संपर्क करें:*\n🏢 *CSC Krishna, Gurgaon Gaon*\n📞 *8527001655*\n\nधन्यवाद! 🙏`;
+        }
+
+        async function fetchGoogleSheetsData() {
+            try {
+                const res = await fetch(googleSheetUrl);
+                const data = await res.json();
+                certificates = data.map(c => ({ ...c, id: String(c.id) }));
+                renderDashboard();
+            } catch (err) {
+                console.error("Fetch error:", err);
+                showToast('Failed to load data from Sheet. Loading empty.', 'error');
+                renderDashboard();
+            }
+        }
+
+        function renderDashboard() {
+            const tbody = document.getElementById('tableBody');
+            const mCards = document.getElementById('mobileCards');
+            
+            let active = 0, expiring = 0, expired = 0;
+            
+            const filtered = certificates.filter(c => {
+                const status = getStatus(c.expiryDate);
+                if (status === 'Active') active++;
+                if (status === 'Expiring Soon') expiring++;
+                if (status === 'Expired') expired++;
+                
+                const matchesSearch = c.customerName.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                      c.certName.toLowerCase().includes(searchTerm.toLowerCase());
+                const matchesFilter = filter === 'All' || status === filter;
+                return matchesSearch && matchesFilter;
+            }).sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+            
+            document.getElementById('statTotal').innerText = certificates.length;
+            document.getElementById('statActive').innerText = active;
+            document.getElementById('statExpiring').innerText = expiring;
+            document.getElementById('statExpired').innerText = expired;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-16 text-center text-slate-400 font-light">No records found.</td></tr>`;
+                mCards.innerHTML = `<div class="bg-white dark:bg-slate-800 p-8 text-center text-slate-400 rounded-xl border border-slate-200 dark:border-slate-700">No records found.</div>`;
+                return;
+            }
+
+            let htmlDesktop = '';
+            let htmlMobile = '';
+
+            filtered.forEach(cert => {
+                const status = getStatus(cert.expiryDate);
+                const eName = escapeHTML(cert.customerName);
+                const eContact = escapeHTML(cert.contactNo);
+                const eCertName = escapeHTML(cert.certName);
+                const appliedStr = formatDate(cert.appliedDate);
+                const expireStr = formatDate(cert.expiryDate);
+                const remCount = Number(cert.reminderCount) || 0;
+                
+                let dotColor = "bg-emerald-400";
+                let statusClass = "text-slate-700 dark:text-slate-300";
+                if (status === 'Expiring Soon') dotColor = "bg-amber-400";
+                if (status === 'Expired') {
+                    dotColor = "bg-rose-400";
+                    statusClass = "text-rose-500 dark:text-rose-400";
+                }
+
+                // Table Row
+                htmlDesktop += `
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition-colors border-b border-slate-100 dark:border-slate-700/50 last:border-0">
+                    <td class="px-6 py-4">
+                        <p class="font-medium text-slate-800 dark:text-slate-200">${eName}</p>
+                        <p class="text-slate-400 text-xs mt-0.5">${eContact}</p>
+                    </td>
+                    <td class="px-6 py-4 text-slate-600 dark:text-slate-300">${eCertName}</td>
+                    <td class="px-6 py-4 text-slate-500">${appliedStr}</td>
+                    <td class="px-6 py-4"><span class="font-medium ${statusClass}">${expireStr}</span></td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+                            <span class="text-slate-600 dark:text-slate-300">${status}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        ${remCount > 0 ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">${remCount} Sent</span>` : `<span class="text-slate-300 dark:text-slate-600">-</span>`}
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <div class="flex items-center justify-end space-x-2">
+                            <button onclick="quickSend('${cert.id}', 'WhatsApp')" class="flex items-center space-x-1 px-2.5 py-1.5 bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white rounded-md transition-colors text-xs font-medium border border-[#25D366]/20">WA</button>
+                            <button onclick="quickSend('${cert.id}', 'SMS')" class="flex items-center space-x-1 px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white dark:bg-blue-900/20 dark:text-blue-400 rounded-md transition-colors text-xs font-medium border border-blue-200 dark:border-blue-800/50">SMS</button>
+                            <button onclick="openRenewalModal('${cert.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md border border-slate-200 dark:border-slate-600" title="Edit text">✏️</button>
+                            <button onclick="deleteRecord('${cert.id}')" class="p-1.5 text-rose-400 hover:text-rose-600 bg-rose-50 dark:bg-rose-900/20 dark:hover:text-rose-300 rounded-md border border-rose-200 dark:border-rose-800/50" title="Delete">🗑️</button>
+                        </div>
+                    </td>
+                </tr>`;
+
+                // Mobile Card
+                htmlMobile += `
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm flex flex-col relative transition-colors mb-4">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="pr-2">
+                            <h3 class="font-semibold text-slate-800 dark:text-slate-200 text-lg leading-tight">${eName}</h3>
+                            <p class="text-slate-500 dark:text-slate-400 text-sm flex items-center mt-1">📞 ${eContact}</p>
+                        </div>
+                        <div class="px-2.5 py-1 rounded-full text-xs font-semibold flex items-center space-x-1.5 border bg-slate-50 dark:bg-slate-900/50 dark:border-slate-700">
+                            <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+                            <span class="text-slate-700 dark:text-slate-300">${status}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-4 text-sm bg-slate-50 dark:bg-slate-900/50 rounded-lg p-3 border border-slate-100 dark:border-slate-700">
+                        <div>
+                            <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-0.5">Certificate</p>
+                            <p class="font-medium text-slate-700 dark:text-slate-300 truncate">${eCertName}</p>
+                        </div>
+                        <div>
+                            <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-0.5">Expiry Date</p>
+                            <p class="font-medium ${statusClass}">${expireStr}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700">
+                        <div class="text-xs text-slate-500 font-medium bg-slate-100 dark:bg-slate-700/50 px-2 py-1 rounded">
+                            ${remCount > 0 ? `${remCount} Reminders` : 'No reminders'}
+                        </div>
+                        
+                        <div class="flex items-center space-x-2">
+                            <button onclick="quickSend('${cert.id}', 'WhatsApp')" class="px-3 py-1.5 bg-[#25D366] text-white rounded-md text-xs font-medium shadow-sm active:scale-95">WA</button>
+                            <button onclick="quickSend('${cert.id}', 'SMS')" class="px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-medium shadow-sm active:scale-95">SMS</button>
+                            <button onclick="openRenewalModal('${cert.id}')" class="p-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 rounded-md border border-slate-200 dark:border-slate-600 active:scale-95">✏️</button>
+                            <button onclick="deleteRecord('${cert.id}')" class="p-1.5 text-rose-500 bg-rose-50 dark:bg-rose-900/30 rounded-md border border-rose-200 dark:border-rose-800/50 active:scale-95">🗑️</button>
+                        </div>
+                    </div>
+                </div>`;
+            });
+
+            tbody.innerHTML = htmlDesktop;
+            mCards.innerHTML = htmlMobile;
+        }
+
+        function setFilter(newFilter) {
+            filter = newFilter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = "filter-btn active whitespace-nowrap px-4 py-1.5 rounded-md text-sm font-medium transition-all bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm";
+                } else {
+                    btn.className = "filter-btn whitespace-nowrap px-4 py-1.5 rounded-md text-sm font-medium transition-all text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200";
+                }
+            });
+            renderDashboard();
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            searchTerm = e.target.value;
+            renderDashboard();
+        });
+
+        function toggleSmartPaste() {
+            const container = document.getElementById('smartPasteContainer');
+            container.classList.toggle('hidden');
+        }
+
+        function handleSmartPaste(e) {
+            const text = e.target.value;
+            if (!text.trim()) return;
+
+            const phoneMatch = text.match(/(?:\+91[\s-]?)?[6-9]\d{9}/) || text.match(/\b\d{10}\b/);
+            if (phoneMatch) document.getElementById('addContact').value = phoneMatch[0].replace(/\D/g, '').slice(-10);
+
+            const certTypes = ['Income', 'OBC', 'EWS', 'Domicile', 'Caste', 'Birth', 'Death'];
+            for (const cert of certTypes) {
+                if (text.toLowerCase().includes(cert.toLowerCase())) {
+                    document.getElementById('addCertName').value = cert + ' Certificate';
+                    break;
+                }
+            }
+
+            let dates = [];
+            const dateRegex = /\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})\b/g;
+            let match;
+            while ((match = dateRegex.exec(text)) !== null) {
+                const day = parseInt(match[1]);
+                const month = parseInt(match[2]);
+                const year = parseInt(match[3]);
+                if (year > 2000 && month >= 1 && month <= 12 && day >= 1 && day <= 31) dates.push(new Date(year, month - 1, day));
+            }
+            
+            const yyyymmRegex = /\b(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})\b/g;
+            while ((match = yyyymmRegex.exec(text)) !== null) {
+                const year = parseInt(match[1]);
+                const month = parseInt(match[2]);
+                const day = parseInt(match[3]);
+                if (year > 2000 && month >= 1 && month <= 12 && day >= 1 && day <= 31) dates.push(new Date(year, month - 1, day));
+            }
+
+            if (dates.length > 0) {
+                dates.sort((a, b) => a - b);
+                const formatToYYYYMMDD = (d) => {
+                    const pad = (n) => n.toString().padStart(2, '0');
+                    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+                };
+                
+                document.getElementById('addAppliedDate').value = formatToYYYYMMDD(dates[0]);
+                if (dates.length > 1) document.getElementById('addExpiryDate').value = formatToYYYYMMDD(dates[dates.length - 1]);
+            }
+
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+            for (const line of lines) {
+                const lower = line.toLowerCase();
+                const hasNumber = /\d/.test(line);
+                const hasCertWord = lower.includes('certificate') || lower.includes('cert');
+                if (!hasNumber && !hasCertWord && line.length > 2 && line.length < 40) {
+                    const cleanedName = line.replace(/^(name|customer|client)\s*[:\-]?\s*/i, '');
+                    if (cleanedName) {
+                       document.getElementById('addName').value = cleanedName;
+                       break;
+                    }
+                }
+            }
+            checkAutoExpiry();
+        }
+
+        function checkAutoExpiry() {
+            const certName = document.getElementById('addCertName').value.toLowerCase();
+            const appliedDate = document.getElementById('addAppliedDate').value;
+            const isFYCert = certName.includes('income') || certName.includes('obc') || certName.includes('ews');
+
+            if (isFYCert && appliedDate) {
+                const d = new Date(appliedDate);
+                if (!isNaN(d.getTime())) {
+                    const year = d.getFullYear();
+                    const month = d.getMonth(); // 0-based
+                    const endYear = month <= 2 ? year : year + 1; 
+                    document.getElementById('addExpiryDate').value = `${endYear}-03-31`;
+                }
+            }
+        }
+
+        document.getElementById('addCertName').addEventListener('input', checkAutoExpiry);
+        document.getElementById('addAppliedDate').addEventListener('change', checkAutoExpiry);
+        document.getElementById('smartPasteInput').addEventListener('input', handleSmartPaste);
+
+        function openAddModal() { 
+            document.getElementById('addForm').reset();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('addAppliedDate').value = today;
+            document.getElementById('smartPasteInput').value = '';
+            document.getElementById('smartPasteContainer').classList.add('hidden');
+            document.getElementById('addModal').classList.remove('hidden'); 
+        }
+        function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
+
+        function handleAddSubmit(e) {
+            e.preventDefault();
+            const id = String(Date.now());
+            const newCert = {
+                id: id,
+                customerName: document.getElementById('addName').value,
+                contactNo: document.getElementById('addContact').value,
+                certName: document.getElementById('addCertName').value,
+                appliedDate: document.getElementById('addAppliedDate').value,
+                expiryDate: document.getElementById('addExpiryDate').value,
+                reminderCount: 0
+            };
+
+            // Update UI instantly
+            certificates.push(newCert);
+            renderDashboard();
+            closeAddModal();
+            showToast('Record added to App. Syncing with Google...', 'success');
+
+            // Send to Google Sheets safely bypassing CORS
+            try {
+                const params = new URLSearchParams();
+                params.append('action', 'add');
+                for(let key in newCert) params.append(key, newCert[key]);
+
+                fetch(googleSheetUrl, { 
+                    method: 'POST', 
+                    mode: 'no-cors',
+                    body: params 
+                }).catch(e => console.log(e));
+            } catch (err) {
+                console.error("Save error:", err);
+            }
+        }
+
+        function deleteRecord(id) {
+            const confirmed = window.confirm("Are you sure you want to permanently delete this record?");
+            if(!confirmed) return;
+
+            certificates = certificates.filter(c => String(c.id) !== String(id));
+            renderDashboard();
+            showToast("Record deleted. Syncing with Google...", 'success');
+
+            try {
+                const params = new URLSearchParams();
+                params.append('action', 'delete');
+                params.append('id', id);
+                fetch(googleSheetUrl, { method: 'POST', mode: 'no-cors', body: params });
+            } catch (err) {
+                console.error("Delete error:", err);
+            }
+        }
+
+        function triggerAction(method, phone, text) {
+            let cleanPhone = String(phone || '').replace(/\D/g, ''); 
+            if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
+
+            if (method === 'WhatsApp') {
+                if (waPreference === 'w4b') {
+                    window.location.href = `intent://send/?phone=${cleanPhone}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`;
+                } else if (waPreference === 'wa_android') {
+                    window.location.href = `intent://send/?phone=${cleanPhone}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+                } else {
+                    window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank');
+                }
+            } else if (method === 'SMS') {
+                window.location.href = `sms:${cleanPhone}?body=${encodeURIComponent(text)}`;
+            }
+        }
+
+        function performSend(id, method, customMessage) {
+            const certIndex = certificates.findIndex(c => String(c.id) === String(id));
+            if (certIndex === -1) return;
+            
+            const cert = certificates[certIndex];
+            
+            // 1. Trigger App Open IMMEDIATELY
+            triggerAction(method, cert.contactNo, customMessage);
+
+            // 2. Update UI Count 
+            certificates[certIndex].reminderCount = (Number(certificates[certIndex].reminderCount) || 0) + 1;
+            renderDashboard();
+
+            // 3. Update Sheet
+            try {
+                const params = new URLSearchParams();
+                params.append('action', 'incrementReminder');
+                params.append('id', cert.id);
+                fetch(googleSheetUrl, { method: 'POST', mode: 'no-cors', body: params });
+            } catch(e) { console.error(e); }
+        }
+
+        function quickSend(id, method) {
+            const cert = certificates.find(c => String(c.id) === String(id));
+            if(!cert) return;
+            const message = getReminderMessage(cert);
+            performSend(id, method, message);
+        }
+
+        function openRenewalModal(id) {
+            const cert = certificates.find(c => String(c.id) === String(id));
+            if (!cert) return;
+            
+            activeRenewalCertId = id;
+            document.getElementById('rmPhone').innerText = cert.contactNo;
+            document.getElementById('rmAction').innerText = `${cert.certName} Renewal`;
+            
+            const msg = getReminderMessage(cert);
+            document.getElementById('rmWhatsappText').value = msg;
+            document.getElementById('rmSmsText').value = msg;
+            
+            document.getElementById('renewalModal').classList.remove('hidden');
+        }
+
+        function closeRenewalModal() { document.getElementById('renewalModal').classList.add('hidden'); }
+        
+        function sendFromModal(method) {
+            if (!activeRenewalCertId) return;
+            const msg = document.getElementById(method === 'WhatsApp' ? 'rmWhatsappText' : 'rmSmsText').value;
+            performSend(activeRenewalCertId, method, msg);
+            closeRenewalModal();
+        }
+
+        function openSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); }
+        function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
+        function saveSettings() {
+            waPreference = document.getElementById('waPrefSelect').value;
+            localStorage.setItem('waPref', waPreference);
+            closeSettingsModal();
+            showToast('Settings saved successfully.');
+        }
+
+        // Init Data Load
+        window.onload = function() {
+            fetchGoogleSheetsData();
+        };
+    </script>
+</body>
+</html>
